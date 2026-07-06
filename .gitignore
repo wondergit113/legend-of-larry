@@ -1,0 +1,10 @@
+node_modules
+dist
+*.local
+.DS_Store
+
+# Local agent state
+.claude
+
+# Working art masters live outside the repo; never commit these formats
+*.pxd
