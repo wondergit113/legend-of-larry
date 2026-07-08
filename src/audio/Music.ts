@@ -65,6 +65,21 @@ class MusicManager {
     this.sound = sound;
     this.muted = this.loadMuted();
     this.bindMuteKey();
+    // Browsers block audio until the first user gesture. Rather than trust
+    // Phaser's locked-sound queue (which can start a track silently after our
+    // pre-unlock volume fade), cleanly restart the intended track on unlock.
+    if (sound.locked) {
+      sound.once(Phaser.Sound.Events.UNLOCKED, () => this.restartCurrent());
+    }
+  }
+
+  /** Re-issue the current track from scratch (used once audio unlocks). */
+  private restartCurrent(): void {
+    const track = this.currentTrack;
+    if (!track) return;
+    this.current = undefined;
+    this.currentTrack = undefined; // force play() past its same-track no-op guard
+    this.play(track);
   }
 
   /** Switch to `track`, crossfading from whatever is playing. Same track = no-op. */

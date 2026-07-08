@@ -10,12 +10,19 @@ import { music } from '../audio/Music';
  * assets are added to the manifest they load here automatically; placeholders
  * only fill the gaps.
  */
+/** The HTML loading splash's controls (defined inline in index.html). */
+type Splash = { setProgress(p: number): void; ready(): void } | undefined;
+const splash = (): Splash => (window as unknown as { __larrySplash?: Splash }).__larrySplash;
+
 export class PreloadScene extends Phaser.Scene {
   constructor() {
     super('Preload');
   }
 
   preload(): void {
+    // Drive the HTML loading bar through the (large) asset download.
+    this.load.on('progress', (value: number) => splash()?.setProgress(value));
+
     for (const img of MANIFEST.images) this.load.image(img.key, img.path);
     for (const s of MANIFEST.spritesheets)
       this.load.spritesheet(s.key, s.path, { frameWidth: s.frameWidth, frameHeight: s.frameHeight });
@@ -28,6 +35,9 @@ export class PreloadScene extends Phaser.Scene {
     // Hook the music manager to the game's sound system now that tracks are loaded.
     music.attach(this.sound);
     this.scene.start('Title');
+    // Tell the splash we're ready — it invites the tap/keypress that both reveals
+    // the game and unlocks audio (browsers block sound until a user gesture).
+    splash()?.ready();
   }
 
   /**

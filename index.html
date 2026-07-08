@@ -24,10 +24,151 @@
         image-rendering: pixelated;
         image-rendering: crisp-edges;
       }
+
+      /* --- Loading splash: painted instantly, before the JS bundle + assets
+         download, so the page is never blank. Fades out once the game starts. --- */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: radial-gradient(120% 120% at 50% 40%, #241a10 0%, #120c07 70%, #0a0705 100%);
+        color: #f2e6d0;
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        text-align: center;
+        padding: 24px;
+        transition: opacity 0.45s ease;
+      }
+      #splash.hide { opacity: 0; }
+      .splash-logo {
+        width: clamp(240px, 58vw, 620px);
+        height: auto;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.55));
+      }
+      /* Fallback wordmark, shown only if the logo art fails to load. */
+      .splash-title {
+        display: none;
+        font-size: clamp(28px, 6vw, 58px);
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: #f4c85a;
+        text-shadow: 0 3px 0 #6b3d12, 0 5px 14px rgba(0, 0, 0, 0.6);
+      }
+      .splash-bar {
+        width: min(360px, 70vw);
+        height: 14px;
+        margin-top: 12px;
+        border: 2px solid #6b4a24;
+        border-radius: 8px;
+        background: #1c130b;
+        overflow: hidden;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+      }
+      .splash-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #d68a2e, #f4c85a);
+        transition: width 0.2s ease;
+      }
+      /* Indeterminate shimmer while the JS bundle downloads (before real progress). */
+      .splash-fill:not(.determinate) {
+        width: 40%;
+        background: linear-gradient(90deg, transparent, #f4c85a, transparent);
+        animation: splash-slide 1.1s ease-in-out infinite;
+      }
+      @keyframes splash-slide {
+        0% { transform: translateX(-110%); }
+        100% { transform: translateX(275%); }
+      }
+      .splash-status {
+        font-size: clamp(13px, 2vw, 18px);
+        color: #b7a488;
+        min-height: 1.2em;
+      }
+      #splash.ready .splash-status {
+        color: #f4c85a;
+        animation: splash-pulse 1.3s ease-in-out infinite;
+      }
+      @keyframes splash-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.55; }
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+
+    <div id="splash">
+      <img
+        class="splash-logo"
+        src="/assets/ui/title.png"
+        alt="The Legend of Larry: Back to the Stone Age"
+        onload="this.style.opacity=1"
+        onerror="this.style.display='none';document.querySelector('.splash-title').style.display='block'"
+      />
+      <div class="splash-title">The Legend of Larry</div>
+      <div class="splash-bar"><div class="splash-fill"></div></div>
+      <div class="splash-status">Loading&hellip;</div>
+    </div>
+
+    <!-- Classic (non-module) script: runs during parse, before the deferred game
+         bundle, so window.__larrySplash exists by the time Phaser reports load. -->
+    <script>
+      (function () {
+        var splash = document.getElementById('splash');
+        var fill = splash.querySelector('.splash-fill');
+        var status = splash.querySelector('.splash-status');
+        var ready = false, gestured = false, hidden = false;
+
+        function hide() {
+          if (hidden) return;
+          hidden = true;
+          // Signal the Title scene that play has begun, so it can ignore the very
+          // gesture that dismissed this splash (otherwise the start keypress would
+          // also select a menu item).
+          window.__larryStarted = true;
+          splash.classList.add('hide');
+          setTimeout(function () { splash.style.display = 'none'; }, 480);
+        }
+        // The start gesture also satisfies the browser's audio-autoplay rule,
+        // so music can begin the moment the game is revealed.
+        function onGesture() {
+          gestured = true;
+          if (ready) hide();
+        }
+        window.addEventListener('pointerdown', onGesture, true);
+        window.addEventListener('keydown', onGesture, true);
+        window.addEventListener('touchstart', onGesture, true);
+
+        window.__larrySplash = {
+          setProgress: function (p) {
+            fill.classList.add('determinate');
+            fill.style.width = Math.round(p * 100) + '%';
+            status.textContent = 'Loading… ' + Math.round(p * 100) + '%';
+          },
+          // Assets finished loading. If the player already interacted, drop the
+          // splash immediately; otherwise invite the tap/keypress that starts audio.
+          ready: function () {
+            ready = true;
+            fill.classList.add('determinate');
+            fill.style.width = '100%';
+            if (gestured) {
+              hide();
+            } else {
+              status.textContent = '▶  Click or press any key to start';
+              splash.classList.add('ready');
+            }
+          },
+        };
+      })();
+    </script>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
