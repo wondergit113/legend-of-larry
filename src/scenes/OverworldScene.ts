@@ -203,6 +203,17 @@ export class OverworldScene extends Phaser.Scene {
     }
     if (this.transitioning || this.dialogueOpen) return;
 
+    // TEMPORARY live-demo shortcut (remove with FEATURES.demoCompleteAllKey):
+    // O / controller X force-completes every mission so the ending can be shown
+    // on demand. The endgame check just below then fires this same frame.
+    if (
+      FEATURES.demoCompleteAllKey &&
+      !this.endgameTriggered &&
+      this.controls.justPressed('demoComplete')
+    ) {
+      gameState.debugCompleteAll();
+    }
+
     // All five challenges done → auto-transport to the cave-fire endgame.
     if (!this.endgameTriggered && gameState.allMissionsComplete()) {
       this.endgameTriggered = true;

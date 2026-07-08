@@ -69,6 +69,13 @@ export const FEATURES = {
   npcIdleBob: true,
   /** Soft drop shadow under NPC sprites for depth. */
   npcDropShadow: true,
+  /**
+   * TEMPORARY (live-demo only — remove after the demo): pressing O (keyboard) or
+   * the X button (controller) in the Overworld instantly completes all five
+   * missions and rolls the endgame. Set to false (or delete this flag + the
+   * `demoComplete` input action and its Overworld handler) to disable.
+   */
+  demoCompleteAllKey: true,
 } as const;
 
 export const SURVIVAL = {

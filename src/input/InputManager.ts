@@ -4,9 +4,28 @@ import Phaser from 'phaser';
  * Abstract game actions. Systems query these, never raw keys/buttons, so the
  * keyboard and gamepad can both feed the same actions.
  */
-export type GameAction = 'up' | 'down' | 'left' | 'right' | 'interact' | 'attack' | 'pause';
+// 'demoComplete' is a TEMPORARY live-demo shortcut (O key / controller X button);
+// remove it with the FEATURES.demoCompleteAllKey flag after the demo.
+export type GameAction =
+  | 'up'
+  | 'down'
+  | 'left'
+  | 'right'
+  | 'interact'
+  | 'attack'
+  | 'pause'
+  | 'demoComplete';
 
-const ACTIONS: GameAction[] = ['up', 'down', 'left', 'right', 'interact', 'attack', 'pause'];
+const ACTIONS: GameAction[] = [
+  'up',
+  'down',
+  'left',
+  'right',
+  'interact',
+  'attack',
+  'pause',
+  'demoComplete',
+];
 /** Left-stick deadzone before it counts as a direction. */
 const DEADZONE = 0.3;
 
@@ -37,6 +56,7 @@ export class InputManager {
       interact: kb.addKey(K.Z),
       attack: kb.addKey(K.X),
       pause: kb.addKey(K.Q),
+      demoComplete: kb.addKey(K.O), // TEMPORARY demo shortcut (see FEATURES.demoCompleteAllKey)
     };
 
     // Seed previous-state from current so a button already held when this scene
@@ -124,6 +144,8 @@ export class InputManager {
         return btn(1); // B button
       case 'pause':
         return btn(9); // Start button
+      case 'demoComplete':
+        return btn(2); // X button (Xbox X / PS square) — TEMPORARY demo shortcut
       default:
         return false;
     }

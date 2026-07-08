@@ -103,6 +103,12 @@ class GameState extends Phaser.Events.EventEmitter {
     this.emit('missions', this.missions);
   }
 
+  /** Dev/demo: force-complete every mission (applies grants + beast flags). The
+   * Overworld's "all complete → endgame" check then rolls the ending. */
+  debugCompleteAll(): void {
+    for (const id of MISSION_ORDER) this.debugComplete(id);
+  }
+
   /** Complete HUNT once both beasts are down (in either order), if it's started. */
   checkHuntComplete(): void {
     if (this.missions.HUNT === 'active' && this.saberToothDefeated && this.mammothDefeated) {
